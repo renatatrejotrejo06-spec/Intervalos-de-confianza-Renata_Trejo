@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Intervalos de Confianza - Juego</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:0;
+    background:#0f172a;
+    color:white;
+    text-align:center;
+}
+
+.screen{display:none;padding:20px;}
+.active{display:block;}
+
+button{
+    padding:10px 20px;
+    margin:10px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.start{background:#22c55e;color:white;}
+
+.opt{
+    display:block;
+    width:60%;
+    margin:10px auto;
+    background:#1e293b;
+    color:white;
+}
+
+.opt:hover{background:#334155;}
+
+.correct{background:#16a34a !important;}
+.wrong{background:#dc2626 !important;}
+
+.box{
+    background:#1e293b;
+    padding:15px;
+    margin:10px auto;
+    width:80%;
+    border-radius:10px;
+}
+
+.heart{font-size:20px;}
+table{
+    margin:auto;
+    background:white;
+    color:black;
+    border-collapse:collapse;
+}
+td,th{border:1px solid black;padding:5px;}
+</style>
+</head>
+
+<body>
+
+<!-- INICIO -->
+<div id="start" class="screen active">
+    <h1>🎯 Intervalos de Confianza</h1>
+    <p>Resuelve los 10 niveles</p>
+    <button class="start" onclick="start()">Comenzar</button>
+</div>
+
+<!-- JUEGO -->
+<div id="game" class="screen">
+
+    <h2 id="level"></h2>
+    <div class="heart" id="lives"></div>
+
+    <p id="question"></p>
+    <div id="options"></div>
+
+    <div class="box">
+        <h3>📌 Fórmulas</h3>
+        <p>EE = σ / √n</p>
+        <p>ME = Z × EE</p>
+    </div>
+
+    <div class="box">
+        <h3>📈 Valores Z</h3>
+        <table>
+            <tr><th>Confianza</th><th>Z</th></tr>
+            <tr><td>90%</td><td>1.645</td></tr>
+            <tr><td>95%</td><td>1.96</td></tr>
+            <tr><td>99%</td><td>2.576</td></tr>
+        </table>
+    </div>
+
+</div>
+
+<!-- VICTORIA -->
+<div id="win" class="screen">
+    <h1>🏆 ¡Ganaste!</h1>
+</div>
+
+<!-- DERROTA -->
+<div id="lose" class="screen">
+    <h1>💀 Game Over</h1>
+</div>
+
+<script>
+
+let lives=3;
+let i=0;
+
+/* SONIDOS */
+function ok(){
+    let a=new AudioContext();
+    let o=a.createOscillator();
+    o.frequency.value=700;
+    o.connect(a.destination);
+    o.start();
+    setTimeout(()=>o.stop(),120);
+}
+
+function bad(){
+    let a=new AudioContext();
+    let o=a.createOscillator();
+    o.frequency.value=200;
+    o.connect(a.destination);
+    o.start();
+    setTimeout(()=>o.stop(),200);
+}
+
+/* 10 NIVELES */
+const levels=[
+{
+q:"σ=10, n=25 → EE",
+c:"2",
+o:["2","5","1","10"]
+},
+{
+q:"Z=1.96, EE=2 → ME",
+c:"3.92",
+o:["5","3.92","2","1.96"]
+},
+{
+q:"Z de 90%",
+c:"1.645",
+o:["1.96","1.645","2.576","1.5"]
+},
+{
+q:"σ=8, n=16 → EE",
+c:"2",
+o:["4","1","8","2"]
+},
+{
+q:"ME si Z=2 y EE=3",
+c:"6",
+o:["9","6","5","3"]
+},
+{
+q:"Z de 95%",
+c:"1.96",
+o:["1.645","2.576","1.96","1.5"]
+},
+{
+q:"σ=12, n=36 → EE",
+c:"2",
+o:["3","2","6","4"]
+},
+{
+q:"Mayor confianza",
+c:"99%",
+o:["95%","90%","99%","80%"]
+},
+{
+q:"EE=1.5 y Z=1.96 → ME",
+c:"2.94",
+o:["2.94","3","4","1.5"]
+},
+{
+q:"Z es",
+c:"Valor crítico",
+o:["Media","n","Varianza","Valor crítico"]
+}
+];
+
+function start(){
+    document.getElementById("start").classList.remove("active");
+    document.getElementById("game").classList.add("active");
+    lives=3;
+    i=0;
+    updateLives();
+    load();
+}
+
+function updateLives(){
+    document.getElementById("lives").innerHTML="❤️".repeat(lives);
+}
+
+function shuffle(a){
+    return a.sort(()=>Math.random()-0.5);
+}
+
+function load(){
+
+    let L=levels[i];
+
+    document.getElementById("level").innerText="Nivel "+(i+1);
+    document.getElementById("question").innerText=L.q;
+
+    let mix=shuffle([...L.o]);
+
+    let div=document.getElementById("options");
+    div.innerHTML="";
+
+    mix.forEach(op=>{
+        let b=document.createElement("button");
+        b.className="opt";
+        b.innerText=op;
+
+        b.onclick=()=>check(op,b,L.c);
+
+        div.appendChild(b);
+    });
+}
+
+function check(op,btn,correct){
+
+    if(op===correct){
+        btn.classList.add("correct");
+        ok();
+
+        setTimeout(()=>{
+            i++;
+            if(i>=levels.length){
+                win();
+            }else load();
+        },400);
+
+    }else{
+        btn.classList.add("wrong");
+        bad();
+
+        lives--;
+        updateLives();
+
+        if(lives<=0){
+            lose();
+        }
+    }
+}
+
+function win(){
+    document.getElementById("game").classList.remove("active");
+    document.getElementById("win").classList.add("active");
+}
+
+function lose(){
+    document.getElementById("game").classList.remove("active");
+    document.getElementById("lose").classList.add("active");
+}
+
+</script>
+
+</body>
+</html>
